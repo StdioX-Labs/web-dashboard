@@ -1,0 +1,37 @@
+name: Build & Push web-dashboard (prod)
+
+# Pushes ghcr.io/stdiox-labs/web-dashboardatest; Keel in the production namespace polls that tag and
+# rolls the k8s Deployment (soa-stack k8s/prod/web-dashboard.yaml).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: v
+        run: echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/stdiox-labs/web-dashboardatest
+            ghcr.io/stdiox-labs/web-dashboard:prod-${{ steps.v.outputs.SHORT_SHA }}
+          labels: org.opencontainers.image.source=https://github.com/StdioX-Labs/web-dashboard
+          cache-from: type=gha,scope=web-dashboard-prod
+          cache-to: type=gha,mode=max,scope=web-dashboard-prod
+          provenance: false
