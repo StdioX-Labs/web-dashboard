@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
 
   const access = await scannerAccess(request)
   if (access instanceof NextResponse) return access
-  const notOwn = await requireOwnEvent(access.companyId, eventId)
+  const notOwn = await requireOwnEvent(access, eventId)
   if (notOwn) return notOwn
 
   return proxyToSoldOut(request, `/gate/admin/checkins?eventId=${eventId}`)

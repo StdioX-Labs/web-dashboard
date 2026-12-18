@@ -1,9 +1,29 @@
-import { NextResponse } from 'next/server'
-import { clearSessionCookie } from '@/lib/dashboard-session'
+import { NextRequest, NextResponse } from 'next/server'
+import { authEnv } from '@/lib/auth/env'
+import { buildLogoutUrl } from '@/lib/auth/oidc'
+import { clearSession, readSession } from '@/lib/auth/session'
 
-/** Drops the signed session cookie; the browser clears its own session itself. */
-export async function POST() {
-  const response = NextResponse.json({ status: true })
-  clearSessionCookie(response)
+export const dynamic = 'force-dynamic'
+export const runtime = 'nodejs'
+
+/**
+ * Clears the session cookie and ends the Keycloak SSO session too
+ * (RP-initiated logout), so "Sign in" afterwards really asks again.
+ */
+async function logout(request: NextRequest) {
+  const session = await readSession(request.cookies)
+  let target: URL
+  try {
+    target = buildLogoutUrl(session?.idToken)
+  } catch (error) {
+    console.error('[auth] logout URL unavailable:', error)
+    target = new URL('/', authEnv.appUrl)
+  }
+  // 303 so a POST from a form becomes a GET at Keycloak.
+  const response = NextResponse.redirect(target, 303)
+  clearSession(response)
   return response
 }
+
+export const GET = logout
+export const POST = logout

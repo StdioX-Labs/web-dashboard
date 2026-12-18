@@ -1,7 +1,9 @@
 .git
+.idea
 .next
 node_modules
 .env*
-.idea
-.claude
+!.env.example
 *.tsbuildinfo
+Dockerfile
+.dockerignore

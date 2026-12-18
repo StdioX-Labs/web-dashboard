@@ -17,16 +17,16 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const access = await scannerAccess(request)
   if (access instanceof NextResponse) return access
-  const notOwn = await requireOwnEvent(access.companyId, eventId)
+  const notOwn = await requireOwnEvent(access, eventId)
   if (notOwn) return notOwn
 
-  const taken = await soldOutJson(`/gate/admin/photos?eventId=${eventId}&barcode=${encodeURIComponent(barcode)}`)
+  const taken = await soldOutJson(`/gate/admin/photos?eventId=${eventId}&barcode=${encodeURIComponent(barcode)}`, access.accessToken)
   const photos = taken.ok && Array.isArray(taken.data.photos) ? (taken.data.photos as Array<Record<string, unknown>>) : []
   if (!photos.some((p) => Number(p.id) === id)) {
     return NextResponse.json({ status: false, message: 'Photo not found' }, { status: 404 })
   }
 
-  const jpeg = await soldOutImage(`/gate/admin/photo/${id}`)
+  const jpeg = await soldOutImage(`/gate/admin/photo/${id}`, access.accessToken)
   if (!jpeg) return NextResponse.json({ status: false, message: 'Photo not found' }, { status: 404 })
   return new NextResponse(jpeg, {
     headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400' },

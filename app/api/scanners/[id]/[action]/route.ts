@@ -17,7 +17,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const access = await scannerAccess(request)
   if (access instanceof NextResponse) return access
-  const notOwn = await requireOwnScanner(access.companyId, id)
+  const notOwn = await requireOwnScanner(access, id)
   if (notOwn) return notOwn
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
