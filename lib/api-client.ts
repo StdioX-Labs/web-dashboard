@@ -224,6 +224,7 @@ export const api = {
       isExternal: boolean
       company: { id: number }
       roles: string
+      canEditEvents?: boolean
     }, requesterUserId?: number) => {
       return apiRequest<{
         message: string
@@ -254,6 +255,7 @@ export const api = {
         idNumber?: string
         roles: string
         password?: string
+        canEditEvents?: boolean
       }
     ) => {
       return apiRequest<{
@@ -296,6 +298,7 @@ export const api = {
           currency: string
           role: string | null
           active: boolean
+          canEditEvents?: boolean
         }>
         message: string
         status: boolean
