@@ -1,6 +1,6 @@
 name: Build & Push web-dashboard (prod)
 
-# Pushes ghcr.io/stdiox-labs/web-dashboardatest; Keel in the production namespace polls that tag and
+# Pushes ghcr.io/stdiox-labs/web-dashboard:latest; Keel in the production namespace polls that tag and
 # rolls the k8s Deployment (soa-stack k8s/prod/web-dashboard.yaml).
 on:
   push:
@@ -29,7 +29,7 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ghcr.io/stdiox-labs/web-dashboardatest
+            ghcr.io/stdiox-labs/web-dashboard:latest
             ghcr.io/stdiox-labs/web-dashboard:prod-${{ steps.v.outputs.SHORT_SHA }}
           labels: org.opencontainers.image.source=https://github.com/StdioX-Labs/web-dashboard
           cache-from: type=gha,scope=web-dashboard-prod
