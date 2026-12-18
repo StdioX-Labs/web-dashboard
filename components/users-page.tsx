@@ -36,6 +36,7 @@ interface User {
   currency: string
   role: string | null
   active: boolean
+  canEditEvents?: boolean
 }
 
 interface Affiliate {
@@ -132,7 +133,7 @@ export default function UsersPage() {
   const [showSuspendModal, setShowSuspendModal] = useState(false)
   const [selectedUser, setSelectedUser] = useState<User | null>(null)
   const [selectedAffiliate, setSelectedAffiliate] = useState<Affiliate | null>(null)
-  const [formData, setFormData] = useState({ name: "", email: "", phone: "", role: "STAFF" as UserRole, idNumber: "" })
+  const [formData, setFormData] = useState({ name: "", email: "", phone: "", role: "STAFF" as UserRole, idNumber: "", canEditEvents: false })
   // Keyed by the API's field names (fullName, emailAddress, mobileNumber, ...)
   const [userErrors, setUserErrors] = useState<FieldErrors>({})
   const [isSavingUser, setIsSavingUser] = useState(false)
@@ -219,13 +220,14 @@ export default function UsersPage() {
         isExternal: false,
         company: { id: currentUser.company_id },
         roles: formData.role,
+        canEditEvents: formData.role === "STAFF" && formData.canEditEvents,
       }, currentUser.user_id)
 
       if (!response.status) throw new Error(response.message || "Failed to create user")
 
       toast.success(response.message || "User added successfully!")
       setShowAddModal(false)
-      setFormData({ name: "", email: "", phone: "", role: "STAFF", idNumber: "" })
+      setFormData({ name: "", email: "", phone: "", role: "STAFF", idNumber: "", canEditEvents: false })
       setUserErrors({})
       // Refresh the users list
       fetchUsers()
@@ -258,6 +260,7 @@ export default function UsersPage() {
           mobileNumber: formatPhoneNumber(formData.phone),
           idNumber: formData.idNumber || selectedUser.idNumber,
           roles: formData.role,
+          canEditEvents: formData.role === "STAFF" && formData.canEditEvents,
           // Include password only if it's been changed (you may want to add a password field to the form)
         }
       )
@@ -267,7 +270,7 @@ export default function UsersPage() {
       toast.success(response.message || "User updated successfully!")
       setShowEditModal(false)
       setSelectedUser(null)
-      setFormData({ name: "", email: "", phone: "", role: "STAFF", idNumber: "" })
+      setFormData({ name: "", email: "", phone: "", role: "STAFF", idNumber: "", canEditEvents: false })
       setUserErrors({})
       // Refresh the users list
       fetchUsers()
@@ -348,7 +351,8 @@ export default function UsersPage() {
       email: user.emailAddress,
       phone: user.mobileNumber,
       role: user.roles,
-      idNumber: user.idNumber
+      idNumber: user.idNumber,
+      canEditEvents: !!user.canEditEvents
     })
     setUserErrors({})
     setShowEditModal(true)
@@ -592,7 +596,7 @@ export default function UsersPage() {
                         </div>
                         <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground mb-2"><Mail className="w-4 h-4" /><span className="break-all">{user.emailAddress}</span></div>
                         <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground mb-3"><Phone className="w-4 h-4" /><span>{user.mobileNumber}</span></div>
-                        <div className={cn("inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold", roleInfo.bg, roleInfo.color)}><RoleIcon className="w-4 h-4" />{roleInfo.label}</div>
+                        <div className={cn("inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold", roleInfo.bg, roleInfo.color)}><RoleIcon className="w-4 h-4" />{roleInfo.label}</div>{user.roles === "STAFF" && user.canEditEvents && (<div className="inline-flex items-center px-2 py-1 rounded-lg text-xs text-muted-foreground border border-border">Can edit events</div>)}
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-3 text-xs text-muted-foreground pl-15">
@@ -695,6 +699,7 @@ export default function UsersPage() {
                   <div><label className="text-sm font-medium mb-2 block">Email Address *</label><input type="email" value={formData.email} onChange={(e) => { setFormData({ ...formData, email: e.target.value }); clearUserError("emailAddress") }} placeholder="john@example.com" className={cn("w-full h-12 px-4 rounded-xl border border-border bg-background text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/25 transition-all", userErrors.emailAddress && errorInputClass)} /><FieldError message={userErrors.emailAddress} /></div>
                   <div><label className="text-sm font-medium mb-2 block">Phone Number *</label><input type="tel" value={formData.phone} onChange={(e) => { setFormData({ ...formData, phone: formatPhoneNumber(e.target.value) }); clearUserError("mobileNumber") }} placeholder="254712345678" className={cn("w-full h-12 px-4 rounded-xl border border-border bg-background text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/25 transition-all", userErrors.mobileNumber && errorInputClass)} /><FieldError message={userErrors.mobileNumber} /><p className="text-xs text-muted-foreground mt-1">0712 345 678 or 254712345678</p></div>
                   <div><label className="text-sm font-medium mb-2 block">Role *</label><div className="space-y-3">{(["COMPANY_OWNER", "STAFF"] as const).map((role) => { const RoleIcon = roleDetails[role].icon; return (<label key={role} className={cn("flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all", formData.role === role ? "border-zinc-500 bg-zinc-700/5" : "border-border hover:border-zinc-500/50")}><input type="radio" name="role" value={role} checked={formData.role === role} onChange={(e) => setFormData({ ...formData, role: e.target.value as UserRole })} className="mt-1" /><div className="flex-1"><div className="flex items-center gap-2 mb-1"><RoleIcon className={cn("w-4 h-4", roleDetails[role].color)} /><span className="font-semibold">{roleDetails[role].label}</span></div><p className="text-xs text-muted-foreground">{roleDetails[role].description}</p></div></label>)})}</div></div>
+                  {formData.role === "STAFF" && (<label className="flex items-start gap-3 p-4 rounded-xl border-2 border-border cursor-pointer hover:border-zinc-500/50"><input type="checkbox" checked={formData.canEditEvents} onChange={(e) => setFormData({ ...formData, canEditEvents: e.target.checked })} className="mt-1" /><div className="flex-1"><span className="font-semibold">Can edit events</span><p className="text-xs text-muted-foreground">Lets this staff member change your company&apos;s events and ticket types.</p></div></label>)}
                   <FieldError message={userErrors.roles} /><FormError message={userErrors.form} /><div className="flex gap-3 pt-4"><button onClick={() => setShowAddModal(false)} className="flex-1 px-4 py-3 bg-secondary text-foreground rounded-xl font-semibold hover:bg-secondary/80 transition-all">Cancel</button><button onClick={handleAddUser} disabled={isSavingUser} className="flex-1 px-4 py-3 bg-gradient-to-r from-zinc-700 to-zinc-900 text-white rounded-xl font-semibold hover:shadow-lg hover:shadow-zinc-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed">{isSavingUser ? "Adding..." : "Add User"}</button></div>
                 </div>
               ) : (
@@ -737,6 +742,7 @@ export default function UsersPage() {
                   <div><label className="text-sm font-medium mb-2 block">Phone Number *</label><input type="tel" value={formData.phone} onChange={(e) => { setFormData({ ...formData, phone: formatPhoneNumber(e.target.value) }); clearUserError("mobileNumber") }} className={cn("w-full h-12 px-4 rounded-xl border border-border bg-background text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/25 transition-all", userErrors.mobileNumber && errorInputClass)} /><FieldError message={userErrors.mobileNumber} /><p className="text-xs text-muted-foreground mt-1">0712 345 678 or 254712345678</p></div>
                   <div><label className="text-sm font-medium mb-2 block">ID Number</label><input type="text" value={formData.idNumber} onChange={(e) => { setFormData({ ...formData, idNumber: e.target.value }); clearUserError("idNumber") }} placeholder="12345678" className={cn("w-full h-12 px-4 rounded-xl border border-border bg-background text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/25 transition-all", userErrors.idNumber && errorInputClass)} /><FieldError message={userErrors.idNumber} /></div>
                   <div><label className="text-sm font-medium mb-2 block">Role *</label><div className="space-y-3">{(["COMPANY_OWNER", "STAFF"] as const).map((role) => { const RoleIcon = roleDetails[role].icon; const lockReason = roleLockReason(role); return (<label key={role} className={cn("flex items-start gap-3 p-4 rounded-xl border-2 transition-all", lockReason ? "cursor-not-allowed opacity-60 border-border" : "cursor-pointer", !lockReason && (formData.role === role ? "border-zinc-500 bg-zinc-700/5" : "border-border hover:border-zinc-500/50"))}><input type="radio" name="role" value={role} checked={formData.role === role} disabled={!!lockReason} onChange={(e) => { setFormData({ ...formData, role: e.target.value as UserRole }); clearUserError("roles") }} className="mt-1" /><div className="flex-1"><div className="flex items-center gap-2 mb-1"><RoleIcon className={cn("w-4 h-4", roleDetails[role].color)} /><span className="font-semibold">{roleDetails[role].label}</span></div><p className="text-xs text-muted-foreground">{lockReason ?? roleDetails[role].description}</p></div></label>)})}</div></div>
+                  {formData.role === "STAFF" && (<label className="flex items-start gap-3 p-4 rounded-xl border-2 border-border cursor-pointer hover:border-zinc-500/50"><input type="checkbox" checked={formData.canEditEvents} onChange={(e) => setFormData({ ...formData, canEditEvents: e.target.checked })} className="mt-1" /><div className="flex-1"><span className="font-semibold">Can edit events</span><p className="text-xs text-muted-foreground">Lets this staff member change your company&apos;s events and ticket types.</p></div></label>)}
                   <FieldError message={userErrors.roles} /><FormError message={userErrors.form} /><div className="flex gap-3 pt-4"><button onClick={() => setShowEditModal(false)} className="flex-1 px-4 py-3 bg-secondary text-foreground rounded-xl font-semibold hover:bg-secondary/80 transition-all">Cancel</button><button onClick={handleEditUser} disabled={isSavingUser} className="flex-1 px-4 py-3 bg-gradient-to-r from-zinc-700 to-zinc-900 text-white rounded-xl font-semibold hover:shadow-lg hover:shadow-zinc-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed">{isSavingUser ? "Saving..." : "Save Changes"}</button></div>
                 </div>
               ) : (
